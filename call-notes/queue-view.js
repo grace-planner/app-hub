@@ -7,6 +7,10 @@
     return 'attention';
   }
   function inbox(items,filter='all'){return items.filter(i=>group(i)&&(filter==='all'||group(i)===filter));}
+  const callTime=item=>Number.isFinite(item.meta?.epoch)?item.meta.epoch:-Infinity;
+  function inboxDisplayOrder(items){
+    return [...items].reverse().sort((a,b)=>callTime(b)-callTime(a));
+  }
   function eligible(item,action){
     if(item.trashedAt)return false;
     if(action==='resummarize')return !!(item.hasTranscript||item.transcript?.trim())&&!['done','uncertain','invalid','processing','writing'].includes(item.status);
@@ -38,12 +42,11 @@
     const search=query.normalize('NFKC').trim().toLowerCase();
     const number=search.replace(/[\s()+-]/g,'');
     const byNumber=/^\d+$/.test(number);
-    const callTime=item=>Number.isFinite(item.meta?.epoch)?item.meta.epoch:-Infinity;
     return items.filter(item=>!item.trashedAt&&item.status==='done'&&
       (!search||String(item.customer||'').normalize('NFKC').toLowerCase().includes(search)||
         (byNumber&&String(item.meta?.phone||'').replace(/\D/g,'').includes(number)))).sort((a,b)=>callTime(b)-callTime(a));
   }
-  const api={group,inbox,archived,eligible,actionIds,canPreviewDraft,displayName,calendarItems,calendarRange,calendarMonth};
+  const api={group,inbox,inboxDisplayOrder,archived,eligible,actionIds,canPreviewDraft,displayName,calendarItems,calendarRange,calendarMonth};
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.crmView=api;
 })(typeof window==='object'?window:globalThis);

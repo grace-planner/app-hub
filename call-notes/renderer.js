@@ -217,7 +217,8 @@ function render(items){
     if(description)empty.append(hint);
     container.append(empty);
   }
-  const displayItems=page==='archive'?visible:[...visible].reverse();
+  const displayItems=page==='inbox'?window.crmView.inboxDisplayOrder(visible)
+    :page==='archive'?visible:[...visible].reverse();
   for(const i of displayItems){
     const row=document.createElement('div');row.className=page==='inbox'?'item inbox-row':'item';
     const check=document.createElement('input');check.type='checkbox';check.className='row-check';check.checked=!!i.selectedItem;check.disabled=wasRunning;check.setAttribute('aria-label','选择 '+(i.customer||i.filename));
@@ -255,9 +256,9 @@ function render(items){
       ?['仅补历史日志',rowMessage==='仅补历史日志'?'':rowMessage].filter(Boolean).join(' · ')
       :message||'';
     const text=document.createElement('span');text.className='row-preview';
-    text.textContent=i.draft?.summary||'';
+    text.textContent=(page==='inbox'?i.draft?.latest_summary?.trim():null)||i.draft?.summary||'';
     let compact;
-    if(i.draft){
+    if(i.draft&&page!=='inbox'){
       compact=document.createElement('span');compact.className='row-preview mobile-draft-preview';
       compact.textContent=i.draft.latest_summary||i.draft.summary||'';
       text.classList.add('wide-draft-preview');
