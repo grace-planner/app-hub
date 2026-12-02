@@ -441,6 +441,33 @@ function openRecordingDetails(item){
     item.message
   ].filter(Boolean).join('\n'));
 }
+function renderOriginalLogs(original){
+  const logs=original?.recent_logs||[];
+  const count=$('original-log-count');
+  count.hidden=!original;
+  count.textContent=logs.length+' 条';
+  const container=$('original-logs');
+  container.replaceChildren();
+  if(!logs.length){
+    const empty=document.createElement('p');
+    empty.className='original-log-empty';
+    empty.textContent=!original?'未读取到飞书跟进日志':original.hasUnformattedLog?'暂无标准时间格式的跟进日志':'暂无跟进日志';
+    container.append(empty);
+    return;
+  }
+  const list=document.createElement('ol');
+  list.className='original-log-list';
+  for(const log of logs){
+    const item=document.createElement('li');
+    const time=document.createElement('time');
+    time.textContent=log.stamp;
+    const body=document.createElement('p');
+    body.textContent=log.text;
+    item.append(time,body);
+    list.append(item);
+  }
+  container.append(list);
+}
 async function openDraft(item){
   const r=await call('draft',item.id);
   const f=$('review-form'),editable=!item.trashedAt&&['review','ready','awaiting_link'].includes(r.status),historical=r.protection?.newestCall===false;
@@ -459,7 +486,7 @@ async function openDraft(item){
   }):null;
   phone.title=number?'复制号码':'';
   const original=r.original||{};
-  $('original-intent').textContent=original.intent||'';$('original-latest').textContent=original.latest_summary||'';$('original-logs').textContent=original.recent_logs?.length?original.recent_logs.map(v=>`[${v.stamp}] ${v.text}`).join('\n\n'):(original.hasUnformattedLog?'暂无标准时间格式的跟进日志':'');$('original-next-date').textContent=original.next_date||'';$('original-next-purpose').textContent=original.next_purpose||'';$('original-reminder-date').textContent=original.reminder_date||'';$('original-reminder-note').textContent=original.reminder_note||'';
+  $('original-intent').textContent=original.intent||'';$('original-latest').textContent=original.latest_summary||'';$('original-next-date').textContent=original.next_date||'';$('original-next-purpose').textContent=original.next_purpose||'';$('original-reminder-date').textContent=original.reminder_date||'';$('original-reminder-note').textContent=original.reminder_note||'';
   $('original-group').textContent=r.original?(original.group||(original.groupEmpty?'':'已填写')):'未读取到飞书客群';
   currentManualValues=original.manualValues||null;
   for(const key of Object.keys(MANUAL_SELECT_FIELDS)){
@@ -477,7 +504,7 @@ async function openDraft(item){
   }
   const logDetails=$('original-log-details');
   logDetails.open=false;
-  logDetails.querySelector('summary').textContent=archived?'飞书跟进日志（最新 3 条）':'跟进日志（最新3条）';
+  renderOriginalLogs(r.original);
   $('archive-log-slot').hidden=!archived;
   $(archived?'archive-log-slot':'original-log-slot').append(logDetails);
   const latestField=f.elements.latest_summary;
