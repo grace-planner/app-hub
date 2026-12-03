@@ -1,7 +1,7 @@
 import {MANUAL_SELECT_FIELDS,callOutcome} from './core.js?v=20261128-draft-and-sync';
 const $=id=>document.getElementById(id);
 let currentItems=[],currentDraftId=null,currentLinkId=null,currentPreserved={},page='inbox',filter='all',wasRunning=false,calendarMode='1',calendarAnchor=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai'}).format(new Date());
-let currentManualValues=null,operation=null,stopRequested=false;
+let currentManualValues=null,operation=null,stopRequested=false,afterCustomerLink=null;
 for(const [key,{options}] of Object.entries(MANUAL_SELECT_FIELDS)){
   const select=$('review-form').elements[key];
   for(const value of options)select.add(new Option(value,value));
@@ -293,7 +293,7 @@ function render(items){
       secondary.append(button);
     }
     if(!i.trashedAt&&i.meta&&i.status!=='done'&&i.status!=='uncertain'){
-      const b=document.createElement('button');b.textContent=i.recordId?'更换关联':'关联客户';b.disabled=wasRunning;b.onclick=action(async()=>{currentLinkId=i.id;$('link-query').value='';$('link-results').replaceChildren();$('link').showModal();if(i.matchCount>1&&i.meta?.phone)renderCandidates(await call('matches',i.id));});(page==='inbox'||i.draft?secondary:buttons).append(b);
+      const b=document.createElement('button');b.textContent=i.recordId?'更换关联':'关联客户';b.disabled=wasRunning;b.onclick=action(()=>openCustomerLink(i));(page==='inbox'||i.draft?secondary:buttons).append(b);
     }
     if(!i.trashedAt&&['error','uncertain','skipped','ambiguous'].includes(i.status)){
       const b=document.createElement('button');b.textContent=i.status==='uncertain'?'核对后恢复':'重新排队';b.disabled=wasRunning;
@@ -468,7 +468,62 @@ function renderOriginalLogs(original){
   }
   container.append(list);
 }
-async function openDraft(item){
+async function openCustomerLink(item, onLinked=null){
+  currentLinkId=item.id;
+  afterCustomerLink=onLinked;
+  $('link-query').value='';
+  $('link-results').replaceChildren();
+  $('link').showModal();
+  if(item.matchCount>1&&item.meta?.phone)renderCandidates(await call('matches',item.id));
+}
+
+function editableDraftValues(form){
+  return new Map([...form.elements]
+    .filter(field=>field.name&&!field.disabled)
+    .map(field=>[field.name,field.type==='checkbox'?field.checked:field.value]));
+}
+
+function setDraftFieldHighlights(item, draft, editable, changedFields, initialValues){
+  const f=$('review-form');
+  const link=$('review-associate');
+  const blocked=$('review-field-blocked');
+  const needsCustomer=editable&&!draft.recordId;
+  const unavailable=editable&&Object.keys(MANUAL_SELECT_FIELDS).some(key=>f.elements[key].disabled);
+  blocked.textContent=needsCustomer?'关联客户后可核对客群、留学报备和是否自有。'
+    :unavailable?'部分飞书字段暂不可编辑。':'';
+  $('review-field-availability').hidden=!blocked.textContent;
+  link.hidden=!needsCustomer;
+  link.disabled=wasRunning;
+  link.onclick=action(()=>openCustomerLink(item,async()=>{
+    const edits=[...editableDraftValues(f)].filter(([key,value])=>initialValues.get(key)!==value);
+    const updated=currentItems.find(row=>row.id===item.id)||item;
+    await openDraft(updated,new Map(edits));
+  }));
+
+  for(const key of ['intent',...Object.keys(MANUAL_SELECT_FIELDS)]){
+    const field=f.elements[key];
+    const label=field.closest('label');
+    const original=key==='intent'?draft.original?.intent:currentManualValues?.[key];
+    const suggested=key==='intent'?!draft.nameDecisionMade:!draft.manualSelections?.[key]&&!(key==='customer_group'&&draft.groupChoice!==undefined);
+    const missing=!field.value&&!original;
+    const hasSuggestion=suggested&&!!field.value&&field.value!==original;
+    const pending=editable&&!field.disabled&&!changedFields.has(key)&&(missing||hasSuggestion);
+    label.classList.toggle('review-field-pending',pending);
+    label.querySelector('.review-field-suggestion')?.remove();
+    if(pending&&key==='customer_group'&&hasSuggestion&&draft.original?.groupEmpty&&draft.group?.value===field.value){
+      const hint=document.createElement('small');
+      hint.className='review-field-suggestion';
+      hint.textContent='AI 建议 · '+draft.group.value;
+      label.append(hint);
+    }
+    field.onchange=()=>{
+      label.classList.remove('review-field-pending');
+      label.querySelector('.review-field-suggestion')?.remove();
+    };
+  }
+}
+
+async function openDraft(item, edits=new Map()){
   const r=await call('draft',item.id);
   const f=$('review-form'),editable=!item.trashedAt&&['review','ready','awaiting_link'].includes(r.status),historical=r.protection?.newestCall===false;
   currentDraftId=editable?item.id:null;
@@ -565,7 +620,15 @@ async function openDraft(item){
       output.textContent=value.trim()||'—';
     }
   }
-  $('approve').hidden=!editable;$('transcript').textContent=r.transcript;reviewCustomer=r.customer||item.customer||'通话';reviewStamp=item.meta?.stamp||'';layoutReview();$('review').showModal();$('review-title').focus({preventScroll:true});$('review').querySelector('.review-body').scrollTop=0;$('review').scrollTop=0;clearControls.forEach(update=>update());
+  const initialValues=editableDraftValues(f);
+  for(const [key,value] of edits){
+    const field=f.elements[key];
+    if(!field||field.disabled)continue;
+    if(field.type==='checkbox')field.checked=value;
+    else field.value=value;
+  }
+  setDraftFieldHighlights(item,r,editable,edits,initialValues);
+  $('approve').hidden=!editable;$('transcript').textContent=r.transcript;reviewCustomer=r.customer||item.customer||'通话';reviewStamp=item.meta?.stamp||'';layoutReview();if(!$('review').open)$('review').showModal();$('review-title').focus({preventScroll:true});$('review').querySelector('.review-body').scrollTop=0;$('review').scrollTop=0;clearControls.forEach(update=>update());
 }
 for(const name of ['inbox','calendar','archive','trash'])$('nav-'+name).onclick=()=>{page=name;if(name==='inbox')filter='all';notice('');render(currentItems);};
 for(const button of document.querySelectorAll('[data-calendar-mode]'))button.onclick=()=>{calendarMode=button.dataset.calendarMode;renderCalendar();};
@@ -664,12 +727,13 @@ $('review-form').onsubmit=async e=>{
   }catch(err){alert(err.message);}
   finally{approve.disabled=false;}
 };
-function renderCandidates(records){const container=$('link-results');container.replaceChildren();if(!records.length){container.textContent='没有找到，请换用完整姓名或号码查询。';return;}for(const r of records){const row=document.createElement('div');row.className='candidate';const label=document.createElement('span');label.textContent=[r.name,r.phone&&('号码/微信：'+r.phone),r.details&&('具体信息：'+r.details),r.intent&&('意向：'+r.intent),r.latest&&('最新通话：'+r.latest)].filter(Boolean).join('\n');const b=document.createElement('button');b.textContent='关联此客户';b.onclick=async()=>{try{await call('bind',currentLinkId,r.id);$('link').close();notice('已关联。请查看草稿、确认后勾选保存。');}catch(err){alert(err.message);}};row.append(label,b);container.append(row);}}
+function renderCandidates(records){const container=$('link-results');container.replaceChildren();if(!records.length){container.textContent='没有找到，请换用完整姓名或号码查询。';return;}for(const r of records){const row=document.createElement('div');row.className='candidate';const label=document.createElement('span');label.textContent=[r.name,r.phone&&('号码/微信：'+r.phone),r.details&&('具体信息：'+r.details),r.intent&&('意向：'+r.intent),r.latest&&('最新通话：'+r.latest)].filter(Boolean).join('\n');const b=document.createElement('button');b.textContent='关联此客户';b.onclick=async()=>{try{const onLinked=afterCustomerLink;await call('bind',currentLinkId,r.id);$('link').close();if(onLinked)await onLinked();else notice('已关联。请查看草稿、确认后勾选保存。');}catch(err){alert(err.message);}};row.append(label,b);container.append(row);}}
 $('link-form').onsubmit=async e=>{e.preventDefault();try{
   renderCandidates(await call('candidates',currentLinkId,$('link-query').value));
 }catch(err){alert(err.message);}};
 window.crm.onQueue(payload=>{
   const items=Array.isArray(payload)?payload:payload.items;
+  $('review-associate').disabled=!!payload.running;
   const finishing=wasRunning&&operation==='analysis'&&!payload.running&&payload.analysisProgress===1;
   wasRunning=!!payload.running;operation=payload.operation;stopMode=payload.stopMode||null;
   if(wasRunning){

@@ -975,3 +975,28 @@ main > header h1 {
   margin: 12px 0 0;
 }
 #drive-text-conflict-list details details > summary { padding-block: 6px; }
+
+#review #review-field-availability:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-block: 6px 12px;
+  color: #746780;
+  font-size: 12px;
+}
+#review #review-associate {
+  padding: 3px 7px;
+  color: #674a88;
+  font-size: inherit;
+}
+#review .review-field-pending > select {
+  border-color: #c0944b;
+  background-color: #fff8e9;
+}
+#review .review-field-suggestion {
+  display: block;
+  margin-block-start: 3px;
+  color: #75531f;
+  font-size: 11px;
+}

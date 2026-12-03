@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; frame-src https://accounts.google.com; style-src 'self'; img-src 'self' data:; connect-src https:; object-src 'none'; base-uri 'none'; form-action 'none'; media-src 'self' blob:">
-<title>通话跟进 · 网页版</title><link rel="stylesheet" href="style.css?v=20261202-follow-up-history"></head>
+<title>通话跟进 · 网页版</title><link rel="stylesheet" href="style.css?v=20261203-field-highlight"></head>
 <body inert><aside id="sidebar" aria-label="主导航">
 <button type="button" id="sidebar-toggle" aria-expanded="true" aria-controls="sidebar-navigation" aria-label="收起侧边栏" title="收起侧边栏"></button>
 <div class="brand"><img class="logo" src="cta-avatar.jpg" width="40" height="40" alt="Grace 的头像"><div>通话跟进<small>GRACE · CALL NOTES</small></div></div>
@@ -55,6 +55,10 @@
 <div><dt>是否自有</dt><dd data-archive-value="ownership"></dd></div>
 </dl>
 <div class="grid review-short-fields" data-review-editor><label>意向<select name="intent"><option value="" aria-label="留空"></option><option>A</option><option>B</option><option>C</option><option>D</option><option>E</option><option>F</option><option>G</option><option>已报名</option><option>续费</option></select></label><label>客群<select name="customer_group"><option value="" aria-label="留空"></option></select></label><label>留学报备<select name="study_abroad"><option value="" aria-label="留空"></option></select></label><label>是否自有<select name="ownership" aria-label="是否自有/曾哥/他人"><option value="" aria-label="留空"></option></select></label></div>
+<div id="review-field-availability" hidden>
+  <span id="review-field-blocked"></span>
+  <button type="button" id="review-associate" hidden>关联客户</button>
+</div>
 <section class="review-detailed-log" data-review-archive hidden>
 <h4>最新通话记录 · 一句话</h4><p class="archive-text" data-archive-value="latest_summary"></p>
 </section>
@@ -73,4 +77,4 @@
 <details><summary>查看转写原文</summary><pre id="transcript"></pre></details></section></div></div>
 <div class="dialog-actions review-actions"><button type="submit" class="primary" id="approve">确认草稿</button></div></form></dialog>
 <dialog id="link" aria-labelledby="link-title"><button type="button" id="close-link" class="dialog-close" aria-label="关闭关联客户窗口" title="关闭"></button><h2 id="link-title">关联飞书客户</h2><p>输入分配数据表中的姓名或号码，核对后选择对应客户。关联前不会写入飞书。</p><form id="link-form"><label>姓名或号码<input id="link-query" minlength="2" required autocomplete="off"></label><button type="submit">搜索客户</button></form><div id="link-results"></div></dialog>
-<script src="queue-view.js?v=20261201-inbox-display"></script><script type="module" src="browser-app.js?v=v0.1.45"></script></body></html>
+<script src="queue-view.js?v=20261201-inbox-display"></script><script type="module" src="browser-app.js?v=v0.1.46"></script></body></html>
