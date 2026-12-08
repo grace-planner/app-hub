@@ -24,13 +24,15 @@ const proxyUrl = "https://feishu-le-proxy-wyyuhgxhep.cn-hangzhou.fcapp.run";
 const intents = ['A','B','C','D','E','F','G','已报名','续费'];
 const leadViews = {all:'全部线索',today:'今日待联系',week:'本周待联系',enrolled:'已报名',assignedToday:'今日分配',assignedMonth:'本月分配',strong:'近日强意向'};
 const dateKey = date => new Intl.DateTimeFormat('sv-SE', {timeZone:zone}).format(date);
-const today = dateKey(new Date());
+let today = dateKey(new Date());
 function day(offset) {
   const date = new Date(today + 'T12:00:00+08:00');
   date.setUTCDate(date.getUTCDate() + offset);
   return dateKey(date);
 }
-const weekEnd = day(6 - (new Date(today + 'T00:00:00Z').getUTCDay()+6)%7);
+const daysSinceMonday = () => (new Date(today+'T00:00:00Z').getUTCDay()+6)%7;
+let weekStart = day(-daysSinceMonday());
+let weekEnd = day(6-daysSinceMonday());
 const leadChoices = [
   ['意向','intent',intents],
   ['留学报备','studyReport',['是','否']],
@@ -166,17 +168,20 @@ const recordCache=new Map();
 const recordReads=new Map();
 
 function readCachedRecords(readStudent, refresh=false) {
-  if (recordReads.has(readStudent)) return recordReads.get(readStudent);
+  if (recordReads.has(readStudent)) return recordReads.get(readStudent).pending;
   if (!refresh && recordCache.has(readStudent)) return Promise.resolve(recordCache.get(readStudent));
+  const edits=new Map();
   const pending=fetchRecords(readStudent).then(loaded=>{
-    recordCache.set(readStudent,loaded);
-    return loaded;
+    const current=edits.size ? loaded.map(record=>edits.get(record.id)??record) : loaded;
+    recordCache.set(readStudent,current);
+    return current;
   }).finally(()=>recordReads.delete(readStudent));
-  recordReads.set(readStudent,pending);
+  recordReads.set(readStudent,{pending,edits});
   return pending;
 }
 
 function cacheUpdatedRecord(readStudent, updated) {
+  recordReads.get(readStudent)?.edits.set(updated.id,updated);
   const cached=recordCache.get(readStudent);
   if (cached) recordCache.set(readStudent,cached.map(record=>record.id===updated.id ? updated : record));
 }
@@ -193,7 +198,7 @@ function matches(record, view) {
   if (view==='signedToday') return record.signed===today;
   if (view==='signedMonth') return record.signed?.startsWith(today.slice(0,7));
   if (view==='month') return record.due?.startsWith(today.slice(0,7));
-  if (studentMode()) return Boolean(record.due) && (view==='today' ? record.due===today : record.due>=day(-((new Date(today+'T00:00:00Z').getUTCDay()+6)%7)) && record.due<=weekEnd);
+  if (studentMode()) return Boolean(record.due) && (view==='today' ? record.due===today : record.due>=weekStart && record.due<=weekEnd);
   if (view==='assignedToday') return record.assigned===today;
   if (view==='assignedMonth') return record.assigned?.startsWith(today.slice(0,7));
   if (view in leadScopes) return scopedLeads[view]?.has(record.id) ?? false;
@@ -566,10 +571,11 @@ document.addEventListener('submit',async event=>{
   } finally {
     saving=false;
     controls.forEach(control=>control.disabled=false);
-
+    document.dispatchEvent(new Event('crm-save-finished'));
   }
 });
-$('date').textContent=new Intl.DateTimeFormat('zh-CN',{timeZone:zone,month:'long',day:'numeric',weekday:'long'}).format(new Date());
+const headingDateFormatter=new Intl.DateTimeFormat('zh-CN',{timeZone:zone,month:'long',day:'numeric',weekday:'long'});
+$('date').textContent=headingDateFormatter.format(new Date());
 $('intent-filter').innerHTML=options(['全部意向',...intents],'全部意向');
 $('search').addEventListener('input',refreshFilteredList);
 $('intent-filter').addEventListener('change',refreshFilteredList);
@@ -585,8 +591,9 @@ $('reset-filters').addEventListener('click',()=>{
 });
 let leadScopeRead;
 let leadScopeCache;
-async function loadLeadScopes(version, refresh=false) {
+async function loadLeadScopes(version, refresh=false, onReady=fillList) {
   if (studentMode()) return;
+  const scopeDate=today;
   if (!leadScopeRead && (refresh || !leadScopeCache)) {
     const pending=Promise.all(Object.entries(leadScopes).map(async ([view,action])=>{
       try {
@@ -601,9 +608,18 @@ async function loadLeadScopes(version, refresh=false) {
     });
   }
   const scopes=leadScopeRead ? await leadScopeRead : leadScopeCache;
-  if (version!==loadVersion) return;
+  if (version!==loadVersion || scopeDate!==today) return;
   scopedLeads=scopes;
+  onReady();
+}
+function updateModuleRecords(loaded) {
+  records=loaded;
+  const extraIntents=records.map(record=>record.intent).filter(intent=>intent && !intent.includes('�'));
+  const currentIntent=$('intent-filter').value;
+  $('intent-filter').innerHTML=options([...new Set(['全部意向',...intents,...extraIntents])],currentIntent);
+  $('connection').textContent='已连接飞书';
   fillList();
+  fillDetail();
 }
 async function connect(refresh=false) {
   const version=++loadVersion;
@@ -615,15 +631,9 @@ async function connect(refresh=false) {
   try {
     const loaded=await readCachedRecords(readStudent,refresh);
     if (version!==loadVersion) return;
-    records=loaded;
     ready=true;
     selected=previous;
-    const extraIntents=records.map(record=>record.intent).filter(intent=>intent && !intent.includes('�'));
-    const currentIntent=$('intent-filter').value;
-    $('intent-filter').innerHTML=options([...new Set(['全部意向',...intents,...extraIntents])],currentIntent);
-    $('connection').textContent='已连接飞书';
-    fillList();
-    fillDetail();
+    updateModuleRecords(loaded);
     if (!readStudent) loadLeadScopes(version,refresh);
   } catch (error) {
     if (version!==loadVersion) return;

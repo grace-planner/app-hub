@@ -5,7 +5,13 @@ let focusDate=today;
 let span='month';
 let calendarMode='followup';
 let calendarState={};
-let calendarVersion=0;
+const syncInterval=60000;
+let lastWorkspaceRead=0;
+let workspaceSyncRequested=false;
+let calendarNeedsPaint=false;
+let moduleNeedsPaint=false;
+let calendarRecenter=false;
+let midnightTimer;
 let searchVersion=0;
 let openItems=[];
 let results=[];
@@ -184,19 +190,99 @@ function setMonthDayExpanded(button, expanded) {
 }
 
 async function loadCalendar(refresh=false) {
-  const version=++calendarVersion;
-  renderCalendar();
-  $('refresh-calendar').disabled=true;
-  await Promise.all(Object.keys(sourceNames).map(async source=>{
-    let state;
-    try { state={records:await readCachedRecords(source==='students',refresh)}; }
-    catch { state={records:calendarState[source]?.records,error:true}; }
-    if (version===calendarVersion) {
+  const button=$('refresh-calendar');
+  if (button.disabled) return;
+  workspaceSyncRequested=false;
+  lastWorkspaceRead=Date.now();
+  button.disabled=true;
+  if (!refresh) renderCalendar();
+  try {
+    const updates=await Promise.all(Object.keys(sourceNames).map(async source=>{
+      const readStudent=source==='students';
+      try {
+        const loaded=await readCachedRecords(readStudent,refresh);
+        return [source,{records:loaded}];
+      } catch {
+        return [source,{records:calendarState[source]?.records,error:true}];
+      }
+    }));
+    for (const [source,state] of updates) {
+      if (!state.error) state.records=recordCache.get(source==='students')??state.records;
       calendarState[source]=state;
-      renderCalendar();
     }
-  }));
-  if (version===calendarVersion) $('refresh-calendar').disabled=false;
+    calendarNeedsPaint=true;
+    if (refresh) {
+      moduleNeedsPaint=true;
+      if (!calendarState.leads.error) {
+        if (document.body.dataset.page==='module' && !studentMode()) {
+          void loadLeadScopes(loadVersion,true,()=>{
+            moduleNeedsPaint=true;
+            flushWorkspaceUpdate();
+          });
+        } else if (!leadScopeRead) {
+          leadScopeCache=undefined;
+        }
+      }
+    }
+  } finally {
+    button.disabled=false;
+    flushWorkspaceUpdate();
+  }
+}
+
+function refreshCurrentDate(now=new Date()) {
+  const currentDate=dateKey(now);
+  if (currentDate===today) return;
+  if (focusDate===today) {
+    focusDate=currentDate;
+    calendarRecenter=true;
+  }
+  today=currentDate;
+  weekStart=day(-daysSinceMonday());
+  weekEnd=day(6-daysSinceMonday());
+  $('date').textContent=headingDateFormatter.format(now);
+  scopedLeads={};
+  leadScopeCache=undefined;
+  leadScopeRead=undefined;
+  calendarNeedsPaint=true;
+  moduleNeedsPaint=true;
+}
+
+function scheduleMidnightUpdate() {
+  clearTimeout(midnightTimer);
+  refreshCurrentDate();
+  const midnight=Date.parse(shiftDate(today,1)+'T00:00:00+08:00');
+  midnightTimer=setTimeout(()=>{
+    scheduleMidnightUpdate();
+    flushWorkspaceUpdate();
+  },Math.max(0,midnight-Date.now())+50);
+}
+
+function flushWorkspaceUpdate() {
+  if (document.hidden || saving || draggedItem || touchDrag || $('record-dialog').open ||
+      document.activeElement?.closest('form.edit')) return;
+  if (calendarNeedsPaint && !$('home').hidden) {
+    renderCalendar(calendarRecenter);
+    calendarNeedsPaint=false;
+    calendarRecenter=false;
+  }
+  if (moduleNeedsPaint && ready && !$('module-page').hidden) {
+    const loaded=recordCache.get(studentMode());
+    if (loaded && loaded!==records) updateModuleRecords(loaded);
+    else fillList();
+    moduleNeedsPaint=false;
+  }
+  if (workspaceSyncRequested && !$('refresh-calendar').disabled) {
+    workspaceSyncRequested=false;
+    if (Date.now()-lastWorkspaceRead>=syncInterval) void loadCalendar(true);
+  }
+}
+
+function resumeWorkspace() {
+  if (document.hidden) return;
+  scheduleMidnightUpdate();
+  if (Date.now()-lastWorkspaceRead>=syncInterval) workspaceSyncRequested=true;
+  flushWorkspaceUpdate();
 }
 
 function showHome() {
@@ -238,6 +324,7 @@ $('record-dialog').addEventListener('close',()=>{
   modalEntry=undefined;
   $('dialog-record').replaceChildren();
   $('dialog-notice').hidden=true;
+  flushWorkspaceUpdate();
 });
 
 async function loadQuote(refresh=false) {
@@ -302,10 +389,17 @@ document.addEventListener('click',event=>{
   if (button.dataset.event!==undefined) openHomeRecord(openItems[Number(button.dataset.event)]);
   if (button.dataset.result!==undefined) openHomeRecord(results[Number(button.dataset.result)]);
   if (button.id==='quote-refresh') loadQuote(true);
-  if (button.id==='retry-calendar' || button.id==='refresh-calendar') loadCalendar(true);
+  if (button.id==='retry-calendar' || button.id==='refresh-calendar') {
+    scheduleMidnightUpdate();
+    void loadCalendar(true);
+  }
   if (button.dataset.calendarMode) { calendarMode=button.dataset.calendarMode; renderCalendar(); }
   if (button.dataset.span) { span=button.dataset.span; renderCalendar(); }
-  if (button.id==='cal-today') { focusDate=today; renderCalendar(true); }
+  if (button.id==='cal-today') {
+    scheduleMidnightUpdate();
+    focusDate=today;
+    renderCalendar(true);
+  }
   if (button.id==='previous' || button.id==='next') {
     const delta=button.id==='previous'?-1:1;
     focusDate=span==='month'?monthShift(focusDate,delta):shiftDate(focusDate,delta*Number(span));
@@ -320,10 +414,9 @@ document.addEventListener('crm-record-saved',event=>{
   const cached=recordCache.get(source==='students');
   if (cached) calendarState[source]={records:cached};
   results=results.map(item=>item.source===source && item.record.id===record.id ? {...item,record} : item);
-  renderCalendar();
+  calendarNeedsPaint=true;
+  flushWorkspaceUpdate();
 });
-loadQuote();
-loadCalendar();
 
 let draggedItem;
 let dropTarget;
@@ -366,12 +459,13 @@ async function moveCalendarItem(item, date) {
     notify('改期未确认，日历保留原日期：'+error.message);
   } finally {
     saving=false;
+    flushWorkspaceUpdate();
   }
 }
 
 const calendarBody=$('calendar-body');
 function calendarDragItem(button) {
-  if (!button || saving || $('refresh-calendar').disabled || calendarMode!=='followup' || span==='1') return;
+  if (!button || saving || calendarMode!=='followup' || span==='1') return;
   return openItems[Number(button.dataset.event)];
 }
 
@@ -403,7 +497,10 @@ calendarBody.addEventListener('drop',event=>{
   clearCalendarDrag();
   moveCalendarItem(item,cell.dataset.day);
 });
-calendarBody.addEventListener('dragend',clearCalendarDrag);
+calendarBody.addEventListener('dragend',()=>{
+  clearCalendarDrag();
+  flushWorkspaceUpdate();
+});
 
 let touchDrag;
 function clearTouchDrag() {
@@ -481,8 +578,24 @@ calendarBody.addEventListener('touchend',event=>{
     }
   }
   clearTouchDrag();
+  queueMicrotask(flushWorkspaceUpdate);
 },{passive:false});
-calendarBody.addEventListener('touchcancel',clearTouchDrag);
+calendarBody.addEventListener('touchcancel',()=>{
+  clearTouchDrag();
+  flushWorkspaceUpdate();
+});
 calendarBody.addEventListener('contextmenu',event=>{
   if (touchDrag && event.target.closest('.appointment')===touchDrag.button) event.preventDefault();
 });
+
+window.addEventListener('focus',resumeWorkspace);
+document.addEventListener('visibilitychange',resumeWorkspace);
+document.addEventListener('focusout',()=>queueMicrotask(flushWorkspaceUpdate));
+document.addEventListener('crm-save-finished',flushWorkspaceUpdate);
+document.addEventListener('click',()=>{
+  if (Date.now()-lastWorkspaceRead>=syncInterval) resumeWorkspace();
+  else flushWorkspaceUpdate();
+});
+scheduleMidnightUpdate();
+loadQuote();
+loadCalendar();
