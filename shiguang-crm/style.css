@@ -342,6 +342,8 @@ input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;wi
 
 .rail .rail-toggle{display:none}
 @media(max-width:760px){
+  .calendar-controls{flex-wrap:wrap}
+  .calendar-filters{margin-inline-start:auto}
   .calendar-filters select{
     -webkit-appearance:none;appearance:none;min-width:76px;max-width:none;padding:4px 18px 4px 6px;
     background-image:linear-gradient(45deg,transparent 40%,currentColor 40% 60%,transparent 60%),

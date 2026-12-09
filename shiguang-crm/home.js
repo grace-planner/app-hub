@@ -106,10 +106,15 @@ function renderCalendar(recenter=false) {
   const events=calendarEvents();
   const source=followup?$('source').value:'';
   const kind=followup?$('kind').value:'';
+  const audienceFilter=$('calendar-audience');
+  audienceFilter.disabled=source==='students';
+  if (audienceFilter.disabled) audienceFilter.value='';
+  const audience=followup?audienceFilter.value:'';
   const byDate=new Map();
   openItems=[];
   for (const item of events) {
     if (item.date<start || item.date>end || (source && item.source!==source) || (kind && item.kind!==kind)) continue;
+    if (audience && item.record.audience!==audience) continue;
     if (!byDate.has(item.date)) byDate.set(item.date,[]);
     byDate.get(item.date).push(item);
   }
@@ -408,6 +413,9 @@ document.addEventListener('click',event=>{
 });
 $('source').addEventListener('change',()=>renderCalendar());
 $('kind').addEventListener('change',()=>renderCalendar());
+const audienceOptions=leadChoices.find(([,name])=>name==='audience')[2];
+$('calendar-audience').insertAdjacentHTML('beforeend',options(audienceOptions,''));
+$('calendar-audience').addEventListener('change',()=>renderCalendar());
 compactCalendar.addEventListener('change',()=>renderCalendar(true));
 document.addEventListener('crm-record-saved',event=>{
   const {source,record}=event.detail;
