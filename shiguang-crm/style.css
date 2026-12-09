@@ -340,6 +340,26 @@ input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;wi
 .appointment-audience[data-audience="初中生"]{background:color-mix(in srgb,#14532D 45%,#BBF7D0)}
 .appointment-audience[data-audience="高中生"]{background:color-mix(in srgb,#78350F 45%,#FDE68A)}
 
+.calendar-audience-filter{position:relative;color:#322a40;font-size:12px}
+.calendar-audience-filter summary{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:76px;min-height:32px;
+  padding:4px 8px;border:1px solid #ddd5e7;border-radius:8px;background:#fff;cursor:pointer;list-style:none;white-space:nowrap
+}
+.calendar-audience-filter summary::-webkit-details-marker{display:none}
+.calendar-audience-filter summary::after{
+  content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1px 1px 0;transform:translateY(-1px) rotate(45deg)
+}
+.calendar-audience-filter summary:focus-visible{outline:2px solid #8455c4;outline-offset:2px}
+.calendar-audience-options{
+  position:absolute;z-index:1;inset:calc(100% + 5px) 0 auto auto;width:136px;
+  margin:0;padding:9px;border:1px solid var(--line);border-radius:11px;background:#fff;box-shadow:0 6px 20px #24163924
+}
+.calendar-audience-options label{display:flex;align-items:center;gap:8px;min-height:30px;padding:0 5px;cursor:pointer}
+.calendar-audience-options input{width:15px;height:15px;min-height:0;margin:0;padding:0;accent-color:var(--accent)}
+.calendar-audience-options button{
+  margin-top:4px;padding:5px;border:0;border-radius:6px;background:transparent;color:var(--accent);font-size:12px
+}
+.calendar-audience-options :is(label,button):hover{background:var(--tint)}
 .rail .rail-toggle{display:none}
 @media(max-width:760px){
   .calendar-controls{flex-wrap:wrap}

@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://feishu-le-proxy-wyyuhgxhep.cn-hangzhou.fcapp.run https://v1.hitokoto.cn; style-src 'self'; script-src 'self'">
 <title>拾光 · 山海</title>
-<link rel="stylesheet" href="style.css?v=057945ff6f">
+<link rel="stylesheet" href="style.css?v=9912a92e26">
 <script src="app.js?v=16115f06c3" defer></script>
-<script src="home.js?v=063a6829ae" defer></script>
+<script src="home.js?v=d8598d4dbb" defer></script>
 </head>
 <body data-page="home">
 <aside class="rail" id="sidebar">
@@ -55,7 +55,10 @@
           <div class="calendar-nav"><button type="button" id="refresh-calendar" title="从飞书重新读取日历数据">更新日历</button><button type="button" id="toggle-month-days" aria-controls="calendar-body" hidden>全部展开</button></div>
           <div class="calendar-filters"><select id="source" aria-label="筛选表来源"><option value="">全部来源</option><option value="leads">分配数据</option><option value="students">学员台账</option></select>
           <select id="kind" aria-label="筛选提醒类型"><option value="">全部事项</option><option value="待联系">待联系</option><option value="特殊提醒">特殊提醒</option><option value="台账提醒">台账提醒</option></select>
-          <select id="calendar-audience" aria-label="筛选客群"><option value="">全部客群</option></select></div>
+          <details id="calendar-audience" class="calendar-audience-filter">
+            <summary>全部客群</summary>
+            <fieldset class="calendar-audience-options" aria-label="筛选客群"></fieldset>
+          </details></div>
         </div>
       </div>
     </div>

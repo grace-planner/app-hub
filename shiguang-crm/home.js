@@ -18,6 +18,7 @@ let results=[];
 const monthPreviewCount=3;
 const expandedMonthDays=new Set();
 const compactCalendar=matchMedia('(max-width:760px)');
+const audienceFilter=$('calendar-audience');
 let renderedCalendarRange;
 
 
@@ -106,15 +107,18 @@ function renderCalendar(recenter=false) {
   const events=calendarEvents();
   const source=followup?$('source').value:'';
   const kind=followup?$('kind').value:'';
-  const audienceFilter=$('calendar-audience');
-  audienceFilter.disabled=source==='students';
-  if (audienceFilter.disabled) audienceFilter.value='';
-  const audience=followup?audienceFilter.value:'';
+  audienceFilter.hidden=source==='students';
+  if (!followup || audienceFilter.hidden) audienceFilter.open=false;
+  const audiences=followup && !audienceFilter.hidden
+    ? new Set([...audienceFilter.querySelectorAll('input:checked')].map(input=>input.value))
+    : new Set();
+  audienceFilter.querySelector('summary').textContent=audiences.size===0 ? '全部客群'
+    : audiences.size===1 ? [...audiences][0] : '客群 · '+audiences.size;
   const byDate=new Map();
   openItems=[];
   for (const item of events) {
     if (item.date<start || item.date>end || (source && item.source!==source) || (kind && item.kind!==kind)) continue;
-    if (audience && item.record.audience!==audience) continue;
+    if (audiences.size && !audiences.has(item.record.audience)) continue;
     if (!byDate.has(item.date)) byDate.set(item.date,[]);
     byDate.get(item.date).push(item);
   }
@@ -414,8 +418,24 @@ document.addEventListener('click',event=>{
 $('source').addEventListener('change',()=>renderCalendar());
 $('kind').addEventListener('change',()=>renderCalendar());
 const audienceOptions=leadChoices.find(([,name])=>name==='audience')[2];
-$('calendar-audience').insertAdjacentHTML('beforeend',options(audienceOptions,''));
-$('calendar-audience').addEventListener('change',()=>renderCalendar());
+audienceFilter.querySelector('fieldset').innerHTML=
+  audienceOptions.map(value=>'<label><input type="checkbox" value="'+escape(value)+'">'+escape(value)+'</label>').join('')+
+  '<button type="button">清空筛选</button>';
+audienceFilter.addEventListener('change',()=>renderCalendar());
+audienceFilter.querySelector('fieldset button').addEventListener('click',()=>{
+  audienceFilter.querySelectorAll('input:checked').forEach(input=>{input.checked=false});
+  renderCalendar();
+});
+audienceFilter.addEventListener('keydown',event=>{
+  if (event.key==='Escape' && audienceFilter.open) {
+    event.preventDefault();
+    audienceFilter.open=false;
+    audienceFilter.querySelector('summary').focus();
+  }
+});
+document.addEventListener('click',event=>{
+  if (audienceFilter.open && !audienceFilter.contains(event.target)) audienceFilter.open=false;
+});
 compactCalendar.addEventListener('change',()=>renderCalendar(true));
 document.addEventListener('crm-record-saved',event=>{
   const {source,record}=event.detail;
