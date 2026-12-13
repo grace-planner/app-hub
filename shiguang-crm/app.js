@@ -438,7 +438,7 @@ document.addEventListener('click',async event=>{
   if (button.dataset.filter) {
     if (!studentMode()) {
       resetListFilters();
-      $('lead-filters').open=false;
+      $('lead-filter-panel').hidePopover?.();
     }
     filter=button.dataset.filter;
     document.body.dataset.view='list';
@@ -589,6 +589,25 @@ $('reset-filters').addEventListener('click',()=>{
   resetListFilters();
   refreshFilteredList();
 });
+const leadFilterPanel=$('lead-filter-panel');
+function positionLeadFilters() {
+  const anchor=$('lead-filter-trigger').getBoundingClientRect();
+  const width=Math.min(380,window.innerWidth-24);
+  const below=window.innerHeight-anchor.bottom-20;
+  const above=anchor.top-20;
+  const opensUp=below<Math.min(440,above);
+  const panelStyle=leadFilterPanel.style;
+  panelStyle.setProperty('--filter-left',Math.max(12,Math.min(anchor.left,window.innerWidth-width-12))+'px');
+  panelStyle.setProperty('--filter-top',opensUp?'auto':anchor.bottom+8+'px');
+  panelStyle.setProperty('--filter-bottom',opensUp?window.innerHeight-anchor.top+8+'px':'auto');
+  panelStyle.setProperty('--filter-height',Math.max(0,opensUp?above:below)+'px');
+}
+leadFilterPanel.addEventListener('beforetoggle',event=>{
+  if (event.newState==='open') positionLeadFilters();
+});
+window.addEventListener('resize',()=>{
+  if (leadFilterPanel.matches(':popover-open')) positionLeadFilters();
+});
 let leadScopeRead;
 let leadScopeCache;
 async function loadLeadScopes(version, refresh=false, onReady=fillList) {
@@ -618,13 +637,13 @@ function updateModuleRecords(loaded) {
   const currentIntent=$('intent-filter').value;
   $('intent-filter').innerHTML=options([...new Set(['全部意向',...intents,...extraIntents])],currentIntent);
   $('connection').textContent='已连接飞书';
+  const previous=selected;
   fillList();
-  fillDetail();
+  if (selected===previous) fillDetail();
 }
 async function connect(refresh=false) {
   const version=++loadVersion;
   const readStudent=studentMode();
-  const previous=selected;
   const button=$('refresh-module');
   button.disabled=true;
   if (refresh && ready) $('connection').textContent='正在更新…';
@@ -632,7 +651,6 @@ async function connect(refresh=false) {
     const loaded=await readCachedRecords(readStudent,refresh);
     if (version!==loadVersion) return;
     ready=true;
-    selected=previous;
     updateModuleRecords(loaded);
     if (!readStudent) loadLeadScopes(version,refresh);
   } catch (error) {
@@ -647,6 +665,7 @@ async function connect(refresh=false) {
   }
 }
 function switchModule(id) {
+  leadFilterPanel.hidePopover?.();
   document.body.dataset.page='module';
   $('home').hidden=true;
   $('module-page').hidden=false;
@@ -655,11 +674,7 @@ function switchModule(id) {
     button.setAttribute('aria-pressed',button.dataset.module===id));
   if (moduleId===id && ready) {
     const cached=recordCache.get(studentMode());
-    if (cached && records!==cached) {
-      records=cached;
-      fillList();
-      fillDetail();
-    }
+    if (cached && records!==cached) updateModuleRecords(cached);
     if (!studentMode() && !leadScopeCache) loadLeadScopes(loadVersion);
     return;
   }
@@ -680,6 +695,17 @@ function switchModule(id) {
   $('search').placeholder=studentMode()?'搜索学员、号码或备注':'搜索姓名、号码或备注';
   $('intent-filter').hidden=studentMode();
   $('lead-filters').hidden=studentMode();
+  const cached=recordCache.get(studentMode());
+  if (cached) {
+    const version=++loadVersion;
+    ready=true;
+    $('list').scrollTop=0;
+    $('detail').scrollTop=0;
+    $('refresh-module').disabled=false;
+    updateModuleRecords(cached);
+    if (!studentMode() && !leadScopeCache) void loadLeadScopes(version);
+    return;
+  }
   $('result-count').textContent='';
   $('stats').innerHTML='';
   $('detail').innerHTML=loadingPanel('正在准备记录详情');

@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://feishu-le-proxy-wyyuhgxhep.cn-hangzhou.fcapp.run https://v1.hitokoto.cn; style-src 'self'; script-src 'self'">
 <title>拾光 · 山海</title>
-<link rel="stylesheet" href="style.css?v=9912a92e26">
-<script src="app.js?v=16115f06c3" defer></script>
-<script src="home.js?v=d8598d4dbb" defer></script>
+<link rel="stylesheet" href="style.css?v=39273d1175">
+<script src="app.js?v=3f93322f1e" defer></script>
+<script src="home.js?v=ca39e38987" defer></script>
 </head>
 <body data-page="home">
 <aside class="rail" id="sidebar">
@@ -67,15 +67,15 @@
     </section>
   </section>
   <div id="module-page" hidden>
-  <header class="page-head"><div><p class="date" id="date"></p><h1 id="title">分配数据</h1></div><div class="toolbar"><span class="mode" id="connection" role="status">正在连接飞书…</span><button type="button" class="action" id="refresh-module" aria-label="刷新飞书记录" title="刷新飞书记录">↻</button></div></header>
+  <header class="page-head"><div><p class="date" id="date"></p><h1 id="title">分配数据</h1></div><div class="toolbar"><span class="mode" id="connection" role="status">正在连接飞书…</span><button type="button" class="action" id="refresh-module">更新飞书</button></div></header>
   <section class="stats" aria-label="待办概览" id="stats"></section>
   <div class="workspace">
     <section class="queue" aria-labelledby="queue-title">
       <div class="panel-head"><h2 id="queue-title">全部线索</h2><div class="toolbar"><span id="result-count"></span><button type="button" class="scope-reset" id="reset-list-scope" data-filter="all" hidden>查看全部</button></div></div>
       <div class="filters"><input id="search" type="search" aria-label="搜索客户" placeholder="搜索姓名、号码或备注"><select id="intent-filter" aria-label="按意向筛选"></select></div>
-      <details id="lead-filters" class="lead-filters" hidden>
-        <summary>更多筛选 <span id="active-filters" hidden></span></summary>
-        <div class="lead-filter-fields">
+      <div id="lead-filters" class="lead-filters" hidden>
+        <button type="button" id="lead-filter-trigger" class="action" popovertarget="lead-filter-panel">更多筛选 <span id="active-filters" hidden></span></button>
+        <div id="lead-filter-panel" class="lead-filter-fields" popover="auto" role="region" aria-label="更多筛选">
           <label>留学报备<select id="filter-studyReport"></select></label>
           <label>是否自有<select id="filter-owner"></select></label>
           <label>客群<select id="filter-audience"></select></label>
@@ -96,9 +96,12 @@
             <div class="filter-date"><label for="reminder-to">特殊提醒至</label><div class="filter-date-input"><input id="reminder-to" type="date"><button type="button" class="date-clear" data-clear-date="reminder-to" aria-label="清除特殊提醒至" hidden>×</button></div></div>
           </div>
           <p id="filter-date-error" class="quiet" role="status" hidden>结束日期需晚于或等于开始日期</p>
-          <button type="button" class="action" id="reset-filters">清空筛选</button>
+          <div class="lead-filter-actions">
+            <button type="button" class="action" id="reset-filters">清空筛选</button>
+            <button type="button" class="primary" popovertarget="lead-filter-panel" popovertargetaction="hide">完成</button>
+          </div>
         </div>
-      </details>
+      </div>
       <div id="list"><p class="empty">正在读取飞书线索…</p></div>
     </section>
     <section id="detail" class="detail" aria-label="客户详情"></section>

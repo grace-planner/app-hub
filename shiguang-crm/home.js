@@ -296,12 +296,20 @@ function resumeWorkspace() {
 
 function showHome() {
   if (saving) return;
+  leadFilterPanel.hidePopover?.();
   $('home').hidden=false;
   $('module-page').hidden=true;
   $('home-link').setAttribute('aria-current','page');
   document.querySelectorAll('[data-module]').forEach(button=>button.setAttribute('aria-pressed','false'));
   document.body.dataset.page='home';
   document.body.dataset.view='list';
+  for (const source of Object.keys(sourceNames)) {
+    const cached=recordCache.get(source==='students');
+    if (cached && calendarState[source]?.records!==cached) {
+      calendarState[source]={records:cached};
+      calendarNeedsPaint=true;
+    }
+  }
 }
 
 function openHomeRecord(item) {
@@ -620,10 +628,7 @@ window.addEventListener('focus',resumeWorkspace);
 document.addEventListener('visibilitychange',resumeWorkspace);
 document.addEventListener('focusout',()=>queueMicrotask(flushWorkspaceUpdate));
 document.addEventListener('crm-save-finished',flushWorkspaceUpdate);
-document.addEventListener('click',()=>{
-  if (Date.now()-lastWorkspaceRead>=syncInterval) resumeWorkspace();
-  else flushWorkspaceUpdate();
-});
+document.addEventListener('click',flushWorkspaceUpdate);
 scheduleMidnightUpdate();
 loadQuote();
 loadCalendar();
