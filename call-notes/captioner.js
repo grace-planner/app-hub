@@ -115,7 +115,7 @@ async function transcribeSingle({
       Object.assign(headers,{'Content-Type':'application/json','X-DashScope-Async':'enable','X-DashScope-OssResourceResolve':'enable'});
       options.method='POST';
       options.body=JSON.stringify({model:CAPTIONER_MODEL,input:{file_url:data.link}});
-    }else url=base+'/tasks/'+encodeURIComponent(data.task);
+    }else url='https://dashscope.aliyuncs.com/api/v1/tasks/'+encodeURIComponent(data.task);
     const stage={policy:'获取上传凭证',submit:'提交任务',query:'查询任务',result:'下载转写结果'}[action];
     const response=await fetcher(url,options).catch(()=>{throw Error('Captioner '+stage+'未收到响应，请检查网络或跨域限制');});
     if(!response.ok){

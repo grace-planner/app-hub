@@ -6,7 +6,7 @@ test('Captioner split, resume, speakers and restricted authorization',async()=>{
  let uploads=0,submits=0,fail=true;
  const checkpoint={save:async v=>checkpoint.cache=v};
  const fetcher=async(url,opts)=>{
-   if(url.startsWith(BEIJING))assert.equal(opts.headers.Authorization,'Bearer test');
+   if(url.startsWith(BEIJING)||url.startsWith('https://dashscope.aliyuncs.com/api/v1/tasks/'))assert.equal(opts.headers.Authorization,'Bearer test');
    else assert(!opts.headers?.Authorization);
    if(url.includes('/uploads?'))return Response.json({data:{upload_host:'https://dashscope-instant.oss-cn-beijing.aliyuncs.com',upload_dir:'test'}});
    if(opts.body instanceof FormData){uploads++;assert(opts.body.get('file').size<=570*32000+44);return new Response('');}
@@ -16,6 +16,7 @@ test('Captioner split, resume, speakers and restricted authorization',async()=>{
      return Response.json({output:{task_id:String(++submits)}});
    }
    if(url.includes('/tasks/')){
+     assert(url.startsWith('https://dashscope.aliyuncs.com/api/v1/tasks/'));
      if(submits===2&&fail){fail=false;throw Error('network');}
      return Response.json({output:{task_status:'SUCCEEDED',transcription_url:'https://example.oss-cn-beijing.aliyuncs.com/test?q=1'}});
    }

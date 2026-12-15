@@ -1,5 +1,5 @@
 import {canEnrollDriveText,makeDriveTextSync,requestDriveToken} from './google-drive-text.js?v=9-browser-writer';
-import {BEIJING,CAPTIONER_MODEL,transcribeCaptioner,formatTranscript} from './captioner.js?v=158';
+import {BEIJING,CAPTIONER_MODEL,transcribeCaptioner,formatTranscript} from './captioner.js?v=159';
 import {get,normalizedPCM,wave,set,batch,openDB,storageError,hashFile,MAX_FILE,path} from './browser-platform.js?v=20261119-ui-parity1';
 import {PROXY,Queue,Services,httpURL,aliyunAudioBase,parseName,fieldText,displayedGroupSuggestion,recordSnapshot,suggestedFollowUp,recencyGuard,validateDraft} from './core.js?v=20261215-captioner';
 const $=id=>document.getElementById(id);
@@ -374,8 +374,14 @@ const handlers={
   'check-captioner':async key=>{
     idle();
     return withBusy('analysis',async()=>{
+      const cacheKey='call-notes.captioner.check';
+      const cache=JSON.parse(sessionStorage.getItem(cacheKey)||'null');
+      const checkpoint={cache,save:async state=>{
+        if(state?.task&&!state.result)sessionStorage.setItem(cacheKey,JSON.stringify({task:state.task,config:state.config}));
+        else sessionStorage.removeItem(cacheKey);
+      }};
       const result=await transcribeCaptioner({base:BEIJING,key:key||keys.audio,file:'check.wav',
-        readFile:async()=>{const r=await fetch('./captioner-check.wav');if(!r.ok)throw Error('未找到合成录音');return r.blob();},checkpoint:{}});
+        readFile:async()=>{const r=await fetch('./captioner-check.wav');if(!r.ok)throw Error('未找到合成录音');return r.blob();},checkpoint});
       return formatTranscript(result.segments);
     });
   },
