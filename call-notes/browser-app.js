@@ -365,6 +365,14 @@ const handlers={
   settings:async raw=>{idle();const next=checkSettings(raw),value=String(raw.aliyunKey||'').trim(),addressChanged=next.audioBase!==settings.audioBase||next.textBase!==settings.textBase;let nextKeys={...keys};if(value)nextKeys={audio:value,text:value};else if(addressChanged)nextKeys={audio:'',text:''};await set('settings',next);settings=next;keys=nextKeys;queue.services=new Services(settings,keys);return {settings,hasAliyunKey:!!keys.audio&&keys.audio===keys.text};},
   'diagnose-aliyun':async()=>{idle();return queue.services.diagnoseAliyun();},
   import:importRecordings,
+  'compare-summary':async (id,model)=>{
+      idle();
+      const item=queue.items.find(i=>i.id===id&&i.draft&&!i.trashedAt&&i.status!=='processing');
+      if(!item?.transcript?.trim())throw Error('没有可对比的转写原文');
+      if(!keys.text)throw Error('请先在设置中填写百炼密钥');
+      if(typeof model!=='string'||!model.trim()||model.length>160)throw Error('请填写有效的总结模型');
+      return withBusy('resummarizing',()=>new Services({...settings,textModel:model.trim()},keys).summarize(item.transcript,item.meta));
+  },
   resummarize:async id=>{
     if(!keys.text)throw Error('请先在连接与设置中填写本次会话的百炼 Key');
     await withBusy('resummarizing',()=>queue.resummarize(id));
@@ -482,5 +490,5 @@ function validateBackup(raw){
 }
 $('import-backup').onclick=async()=>{storageFeedback();try{idle();const [file]=await chooseFile('.json');if(!file)return;if(file.size>100*1024*1024)throw Error('备份文件过大');const incoming=validateBackup(JSON.parse(await file.text()));idle();const existingIds=new Set(queue.items.map(i=>i.id)),fresh=incoming.filter(i=>!existingIds.has(i.id));if(!confirm(`从备份合并 ${fresh.length} 条新记录？\n本地已有的同一录音记录保持原样。备份不含录音和密钥；需要分析时请重新导入原始录音。`))return;const items=[...queue.items,...fresh];await set('queue',items);queue.items=items;publish();await storageStatus();storageFeedback(`已恢复 ${fresh.length} 条记录。相同录音的本地记录未覆盖；分析前请重新导入原始录音。`);}catch(e){reportStorageError(e);}};
 $('persist-storage').onclick=async()=>{storageFeedback();try{idle();const ok=await navigator.storage?.persist?.();await storageStatus();storageFeedback(ok?'已开启本地存储保护。':'浏览器尚未授予存储保护。请定期导出备份。');}catch(e){reportStorageError(e);}};
-await import('./renderer.js?v=20261203-field-highlight');
+await import('./renderer.js?v=20261215-summary');
 try{await initialized;document.body.inert=false;}catch{}

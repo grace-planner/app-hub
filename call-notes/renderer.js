@@ -280,6 +280,12 @@ function render(items){
       b.onclick=action(()=>openTranscript(i));
       buttons.append(b);
     }
+    if(i.hasTranscript&&i.draft&&(page==='archive'||page==='inbox')){
+      const preview=document.createElement('button');
+      preview.type='button';preview.textContent='总结对比';preview.disabled=wasRunning;
+      preview.onclick=action(()=>showComparison(i));
+      secondary.prepend(preview);
+    }
     if(eligible(i,'resummarize')){
       const button=document.createElement('button');
       button.textContent='重新总结';
@@ -353,6 +359,59 @@ function render(items){
     container.append(row);
   }
 }
+function archiveSummaryCard(title,draft){
+  const card=document.createElement('article');
+  const heading=document.createElement('h3');
+  heading.textContent=title;
+  card.append(heading);
+  for(const [label,value] of [
+    ['一句话',draft?.latest_summary],
+    ['详细跟进日志',draft?.summary],
+    ['下次跟进日期',draft?.next_date&&draft.next_date+(draft.next_date_suggested?'（主动回访建议）':'')],
+    ['下次跟进目的',draft?.next_purpose]
+  ]){
+    const name=document.createElement('h4');
+    const text=document.createElement('p');
+    name.textContent=label;
+    text.textContent=value||'—';
+    card.append(name,text);
+  }
+  return card;
+}
+
+const compareBox=$('compare-summary'), compareForm=$('compare-form');
+let comparing=null, comparisonRunning=false;
+$('compare-close').onclick=()=>compareBox.close();
+compareBox.onclose=()=>{comparing=null;};
+async function showComparison(item){
+  const {settings}=await call('state');
+  comparing=item;
+  $('compare-title').textContent=[item.customer||item.filename,item.meta?.stamp].filter(Boolean).join(' · ');
+  $('compare-model').value=settings.textModel;
+  $('compare-status').textContent='';
+  $('compare-cards').replaceChildren(archiveSummaryCard(item.status==='done'?'已归档的总结':'当前草稿',item.draft));
+  $('compare-run').disabled=comparisonRunning;
+  compareBox.showModal();
+}
+compareForm.onsubmit=async event=>{
+  event.preventDefault();
+  const item=comparing, model=$('compare-model').value.trim();
+  if(!item||comparisonRunning||!model)return;
+  comparisonRunning=true;
+  $('compare-run').disabled=true;
+  $('compare-status').textContent='正在生成对照…';
+  try{
+    const result=await call('compare-summary',item.id,model);
+    if(comparing!==item||!compareBox.open)return;
+    const cards=$('compare-cards');
+    const prev=Array.from(cards.children).find(x=>x.dataset.model===model);
+    const card=archiveSummaryCard(model,result);
+    card.dataset.model=model;
+    if(prev)prev.replaceWith(card);else cards.append(card);
+    $('compare-status').textContent='已生成对照，原记录未修改。';
+  }catch(e){if(comparing===item)$('compare-status').textContent=e.message;}
+  finally{comparisonRunning=false;$('compare-run').disabled=false;}
+};
 async function fillSettings(){
   const state=await call('state');const f=$('settings-form');for(const [k,v]of Object.entries(state.settings))if(f.elements[k])f.elements[k].value=v;
   f.elements.aliyunKey.value='';$('aliyun-key-state').textContent=state.hasAliyunKey?'同一把密钥已供转写和总结使用':'本次会话尚未输入密钥';

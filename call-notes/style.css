@@ -1032,3 +1032,10 @@ main > header h1 {
   color: #75531f;
   font-size: 11px;
 }
+
+#compare-summary{width:min(900px,94vw);max-height:90vh;overflow:auto;overflow-wrap:anywhere}
+#compare-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr));gap:12px}
+#compare-cards article{background:#f6f2fa;border-radius:14px;padding:14px;min-width:0}
+#compare-cards h4{color:#69468b;margin:14px 0 4px}
+#compare-cards p{white-space:pre-wrap;margin:0;line-height:1.65;color:#30283e}
+#compare-model{width:100%}
