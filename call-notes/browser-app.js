@@ -1,6 +1,7 @@
 import {canEnrollDriveText,makeDriveTextSync,requestDriveToken} from './google-drive-text.js?v=9-browser-writer';
-import {get,set,batch,openDB,storageError,hashFile,MAX_FILE,path} from './browser-platform.js?v=20261119-ui-parity1';
-import {PROXY,Queue,Services,httpURL,aliyunAudioBase,parseName,fieldText,displayedGroupSuggestion,recordSnapshot,suggestedFollowUp,recencyGuard,validateDraft} from './core.js?v=20261128-draft-and-sync';
+import {BEIJING,CAPTIONER_MODEL,transcribeCaptioner,formatTranscript} from './captioner.js?v=158';
+import {get,normalizedPCM,wave,set,batch,openDB,storageError,hashFile,MAX_FILE,path} from './browser-platform.js?v=20261119-ui-parity1';
+import {PROXY,Queue,Services,httpURL,aliyunAudioBase,parseName,fieldText,displayedGroupSuggestion,recordSnapshot,suggestedFollowUp,recencyGuard,validateDraft} from './core.js?v=20261215-captioner';
 const $=id=>document.getElementById(id);
 const appVersion = new URL(import.meta.url).searchParams.get('v');
 if (appVersion) {
@@ -8,6 +9,13 @@ if (appVersion) {
   const versionLabel = $('app-version');
   versionLabel.textContent = `当前版本 · ${appVersion} · ${localPreview ? '本地测试版' : '正式网页'}`;
   versionLabel.hidden = false;
+}
+class WebServices extends Services{
+  async transcribe(file,checkpoint={}){
+    if(this.settings.audioProvider!=='aliyun'||this.settings.audioModel!==CAPTIONER_MODEL)return super.transcribe(file,checkpoint);
+    const result=await transcribeCaptioner({base:BEIJING,key:this.keys.audio,file,readFile:get,normalizedPCM,wave,checkpoint});
+    return formatTranscript(result.segments);
+  }
 }
 const defaults={proxy:PROXY,audioProvider:'aliyun',audioBase:'https://dashscope.aliyuncs.com/api/v1',audioModel:'qwen-audio-3.1-asr-flash',textBase:'https://dashscope.aliyuncs.com/compatible-mode/v1',textModel:'qwen-plus',autoWrite:false};
 let settings,queue,keys={audio:'',text:''},busyOperation=null,ready=false,lastError='',backupAt=null;
@@ -362,7 +370,15 @@ async function importRecordings(files){
 }
 const handlers={
   state:async()=>{await initialized;if(!ready)throw Error(lastError||'初始化失败');return {settings,hasAliyunKey:!!keys.audio&&keys.audio===keys.text,items:queue.publicItems(),running:!!busyOperation||queue.running};},
-  settings:async raw=>{idle();const next=checkSettings(raw),value=String(raw.aliyunKey||'').trim(),addressChanged=next.audioBase!==settings.audioBase||next.textBase!==settings.textBase;let nextKeys={...keys};if(value)nextKeys={audio:value,text:value};else if(addressChanged)nextKeys={audio:'',text:''};await set('settings',next);settings=next;keys=nextKeys;queue.services=new Services(settings,keys);return {settings,hasAliyunKey:!!keys.audio&&keys.audio===keys.text};},
+  settings:async raw=>{idle();const next=checkSettings(raw),value=String(raw.aliyunKey||'').trim(),addressChanged=next.audioBase!==settings.audioBase||next.textBase!==settings.textBase;let nextKeys={...keys};if(value)nextKeys={audio:value,text:value};else if(addressChanged)nextKeys={audio:'',text:''};await set('settings',next);settings=next;keys=nextKeys;queue.services=new WebServices(settings,keys);return {settings,hasAliyunKey:!!keys.audio&&keys.audio===keys.text};},
+  'check-captioner':async key=>{
+    idle();
+    return withBusy('analysis',async()=>{
+      const result=await transcribeCaptioner({base:BEIJING,key:key||keys.audio,file:'check.wav',
+        readFile:async()=>{const r=await fetch('./captioner-check.wav');if(!r.ok)throw Error('未找到合成录音');return r.blob();},checkpoint:{}});
+      return formatTranscript(result.segments);
+    });
+  },
   'diagnose-aliyun':async()=>{idle();return queue.services.diagnoseAliyun();},
   import:importRecordings,
   'compare-summary':async (id,model)=>{
@@ -458,7 +474,7 @@ function showError(e){$('notice').textContent=e.message;if(storageError){ready=f
 async function storageStatus(){const e=await navigator.storage?.estimate?.(),persistent=await navigator.storage?.persisted?.();$('storage-status').textContent=(e?`此网站所在域已用 ${(e.usage/1024/1024).toFixed(1)} MB。`:'')+(persistent?'已获浏览器持久存储保护。':'建议点击“保护本地存储”。')+'清除网站数据仍会删除记录。'+(backupAt?'最近导出：'+new Date(backupAt).toLocaleString('zh-CN'):'请定期导出备份。');}
 async function boot(){
   await openDB();const saved=await get('settings');settings=saved?checkSettings(saved):{...defaults};backupAt=await get('backupAt');driveTextAccount=await get('driveTextAccount');
-  queue=new Queue('local',new Services(settings,keys),publish,{managedFiles:true});await queue.load();ready=true;await storageStatus();
+  queue=new Queue('local',new WebServices(settings,keys),publish,{managedFiles:true});await queue.load();ready=true;await storageStatus();
 }
 let initialized;
 if(!navigator.locks){initialized=Promise.reject(Error('当前浏览器缺少安全标签页锁，请使用新版 Chrome 或 Safari。'));}
@@ -490,5 +506,5 @@ function validateBackup(raw){
 }
 $('import-backup').onclick=async()=>{storageFeedback();try{idle();const [file]=await chooseFile('.json');if(!file)return;if(file.size>100*1024*1024)throw Error('备份文件过大');const incoming=validateBackup(JSON.parse(await file.text()));idle();const existingIds=new Set(queue.items.map(i=>i.id)),fresh=incoming.filter(i=>!existingIds.has(i.id));if(!confirm(`从备份合并 ${fresh.length} 条新记录？\n本地已有的同一录音记录保持原样。备份不含录音和密钥；需要分析时请重新导入原始录音。`))return;const items=[...queue.items,...fresh];await set('queue',items);queue.items=items;publish();await storageStatus();storageFeedback(`已恢复 ${fresh.length} 条记录。相同录音的本地记录未覆盖；分析前请重新导入原始录音。`);}catch(e){reportStorageError(e);}};
 $('persist-storage').onclick=async()=>{storageFeedback();try{idle();const ok=await navigator.storage?.persist?.();await storageStatus();storageFeedback(ok?'已开启本地存储保护。':'浏览器尚未授予存储保护。请定期导出备份。');}catch(e){reportStorageError(e);}};
-await import('./renderer.js?v=20261215-summary');
+await import('./renderer.js?v=20261215-captioner');
 try{await initialized;document.body.inert=false;}catch{}

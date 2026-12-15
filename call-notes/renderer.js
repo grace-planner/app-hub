@@ -412,8 +412,32 @@ compareForm.onsubmit=async event=>{
   }catch(e){if(comparing===item)$('compare-status').textContent=e.message;}
   finally{comparisonRunning=false;$('compare-run').disabled=false;}
 };
+const audioForm=$('settings-form').elements;
+function syncSpeechModel(){
+  const aliyun=audioForm.audioProvider.value==='aliyun';
+  $('speech-model').parentElement.hidden=!aliyun;
+  $('custom-audio-model').hidden=aliyun;
+  if(aliyun)audioForm.audioModel.value=$('speech-model').value;
+  const captioner=aliyun&&audioForm.audioModel.value==='qwen-audio-3.1-captioner';
+  $('captioner-note').hidden=!captioner;
+  $('diagnose-aliyun').hidden=captioner;
+  audioForm.audioBase.parentElement.hidden=captioner;
+}
+$('speech-model').onchange=audioForm.audioProvider.onchange=syncSpeechModel;
+$('check-captioner').onclick=async()=>{
+  const box=$('aliyun-diagnostic');
+  if(!confirm('仅向百炼提交一次约 5 秒的合成语音，可能计费。继续吗？'))return;
+  $('check-captioner').disabled=true;
+  box.hidden=false;
+  box.textContent='正在验证 Captioner…';
+  try{box.textContent='转写成功 · '+await call('check-captioner',audioForm.aliyunKey.value.trim());}
+  catch(e){box.textContent=e.message;}
+  finally{$('check-captioner').disabled=false;}
+};
 async function fillSettings(){
   const state=await call('state');const f=$('settings-form');for(const [k,v]of Object.entries(state.settings))if(f.elements[k])f.elements[k].value=v;
+  $('speech-model').selectedIndex=state.settings.audioModel==='qwen-audio-3.1-captioner'?1:0;
+  syncSpeechModel();
   f.elements.aliyunKey.value='';$('aliyun-key-state').textContent=state.hasAliyunKey?'同一把密钥已供转写和总结使用':'本次会话尚未输入密钥';
   return state;
 }

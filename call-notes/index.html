@@ -24,7 +24,7 @@
 <dialog id="settings"><form id="settings-form"><button type="button" id="close-settings" class="dialog-close" aria-label="关闭设置" title="关闭"></button><h2>设置</h2><p id="app-version" hidden></p><p>设置保存在当前浏览器。百炼 Key 每次打开重新输入。API 按服务商用量计费。</p>
 <label>现有飞书云函数<input name="proxy" readonly></label>
 <label>阿里云百炼 Key（转写和总结共用）<input name="aliyunKey" type="password" autocomplete="off" placeholder="输入一次；仅本次页面会话有效"></label><small id="aliyun-key-state"></small>
-<div class="grid"><fieldset><legend>录音转写</legend><label>转写服务<select name="audioProvider"><option value="openai">OpenAI 格式转写</option><option value="aliyun">阿里云百炼（支持长录音）</option></select></label><label>API 基础地址<input name="audioBase" required type="url"></label><label>模型名称<input name="audioModel" required></label><p class="hint">使用上方同一把百炼 Key，长录音自动分段。</p></fieldset>
+<div class="grid"><fieldset><legend>录音转写</legend><label>转写服务<select name="audioProvider"><option value="openai">OpenAI 格式转写</option><option value="aliyun">阿里云百炼（支持长录音）</option></select></label><label>API 基础地址<input name="audioBase" required type="url"></label><label>转写模型<select id="speech-model"><option value="qwen-audio-3.1-asr-flash">ASR Flash</option><option value="qwen-audio-3.1-captioner">Captioner（区分说话人）</option></select></label><label id="custom-audio-model">模型名称<input name="audioModel" required></label><p id="captioner-note" class="hint" hidden>录音将上传至百炼北京临时空间。各段独立识别说话人，编号可能变化。<button type="button" id="check-captioner">验证 Captioner</button></p><p class="hint">使用上方同一把百炼 Key，长录音自动分段。</p></fieldset>
 <fieldset><legend>跟进总结</legend><label>API 基础地址<input name="textBase" required type="url"></label><label>模型名称<input name="textModel" required placeholder="填写账户可用且支持 JSON 输出的模型"></label><p class="hint">使用上方同一把百炼 Key。</p></fieldset></div>
 <fieldset id="drive-text-tools" hidden><legend>Google Drive 文字同步</legend>
 <p class="hint">连接后，新导入录音的转写原文和草稿会同步到 Google Drive 的「通话跟进 · 文字同步」文件夹。</p>
@@ -90,4 +90,4 @@
 <details><summary>查看转写原文</summary><pre id="transcript"></pre></details></section></div></div>
 <div class="dialog-actions review-actions"><button type="submit" class="primary" id="approve">确认草稿</button></div></form></dialog>
 <dialog id="link" aria-labelledby="link-title"><button type="button" id="close-link" class="dialog-close" aria-label="关闭关联客户窗口" title="关闭"></button><h2 id="link-title">关联飞书客户</h2><p>输入分配数据表中的姓名或号码，核对后选择对应客户。关联前不会写入飞书。</p><form id="link-form"><label>姓名或号码<input id="link-query" minlength="2" required autocomplete="off"></label><button type="submit">搜索客户</button></form><div id="link-results"></div></dialog>
-<script src="queue-view.js?v=20261201-inbox-display"></script><script type="module" src="browser-app.js?v=v0.1.56"></script></body></html>
+<script src="queue-view.js?v=20261201-inbox-display"></script><script type="module" src="browser-app.js?v=v0.1.58"></script></body></html>

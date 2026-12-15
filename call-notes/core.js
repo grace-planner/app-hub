@@ -537,7 +537,7 @@ class Queue {
           i.selectedAnalysis=false;i.selectedSave=false;i.selectedItem=false;
           await this.persist();
           if(autoWrite && i.status==='ready')await this.commitItem(i);
-        }catch(e){if(!['uncertain','done'].includes(i.status)) {i.status='error';i.message=e.message;}await this.persist();}
+        }catch(e){if(!['uncertain','done'].includes(i.status)) {i.status=e.captionerPending?'queued':'error';i.message=e.message;}await this.persist();}
         finally{this.analysisPending.delete(i.id);processed++;progress(0);}
       }
     }finally{this.analysisPending.clear();this.running=false;this.notify(this.publicItems());}
