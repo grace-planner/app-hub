@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://feishu-le-proxy-wyyuhgxhep.cn-hangzhou.fcapp.run https://v1.hitokoto.cn; style-src 'self'; script-src 'self'">
 <title>拾光 · 山海</title>
-<link rel="stylesheet" href="style.css?v=39273d1175">
+<link rel="stylesheet" href="style.css?v=ffe055975d">
 <script src="app.js?v=3f93322f1e" defer></script>
-<script src="home.js?v=ca39e38987" defer></script>
+<script src="home.js?v=e51548bf52" defer></script>
 </head>
 <body data-page="home">
 <aside class="rail" id="sidebar">
@@ -30,11 +30,9 @@
       <span class="watermark" aria-hidden="true">Grace</span>
       <h1>拾光 · 山海</h1>
       <div class="quote"><button type="button" id="quote-refresh" aria-label="换一句名言" aria-describedby="quote" title="换一句名言"><span id="quote">心之所向，素履以往</span></button></div>
-      <form id="global-search" class="global-search">
-        <input id="caller" type="search" placeholder="输入来电号码或姓名" aria-label="输入来电号码或姓名" required>
-        <button class="primary" type="submit" aria-label="搜索"><span class="search-button-label">搜索</span><span class="search-glyph" aria-hidden="true"></span></button>
-      </form>
-      <div id="search-results" hidden aria-live="polite"></div>
+      <button type="button" id="open-search" class="action" aria-haspopup="dialog" aria-controls="search-dialog">
+        <span class="search-glyph" aria-hidden="true"></span>搜索
+      </button>
     </header>
       <div class="calendar-toolbar">
         <div class="calendar-head">
@@ -107,8 +105,17 @@
     <section id="detail" class="detail" aria-label="客户详情"></section>
   </div>
   </div>
+  <dialog id="search-dialog" aria-labelledby="search-title">
+    <h2 id="search-title">搜索客户</h2>
+    <button type="button" id="close-search" class="dialog-close" aria-label="关闭搜索" title="关闭搜索"></button>
+    <form id="global-search" class="global-search">
+      <input id="caller" type="search" placeholder="输入来电号码或姓名" aria-label="输入来电号码或姓名" autocomplete="off" required autofocus>
+      <button class="primary" type="submit">搜索</button>
+    </form>
+    <div id="search-results" hidden aria-live="polite"></div>
+  </dialog>
   <dialog id="record-dialog" aria-label="客户详情">
-    <button type="button" id="close-record" aria-label="关闭详情" title="关闭详情"></button>
+    <button type="button" id="close-record" class="dialog-close" aria-label="关闭详情" title="关闭详情"></button>
     <div id="dialog-record"></div>
     <p id="dialog-notice" class="notice" role="status" hidden></p>
   </dialog>

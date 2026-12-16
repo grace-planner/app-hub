@@ -268,7 +268,7 @@ function scheduleMidnightUpdate() {
 }
 
 function flushWorkspaceUpdate() {
-  if (document.hidden || saving || draggedItem || touchDrag || $('record-dialog').open ||
+  if (document.hidden || saving || draggedItem || touchDrag || $('record-dialog').open || $('search-dialog').open ||
       document.activeElement?.closest('form.edit')) return;
   if (calendarNeedsPaint && !$('home').hidden) {
     renderCalendar(calendarRecenter);
@@ -310,6 +310,12 @@ function showHome() {
       calendarNeedsPaint=true;
     }
   }
+}
+
+function openSearchDialog() {
+  const dialog=$('search-dialog');
+  if (!dialog.open) dialog.showModal();
+  $('caller').select();
 }
 
 function openHomeRecord(item) {
@@ -364,6 +370,11 @@ async function loadQuote(refresh=false) {
   } finally { button.disabled=false; }
 }
 
+$('search-dialog').addEventListener('close',flushWorkspaceUpdate);
+$('caller').addEventListener('input',()=>{
+  searchVersion++;
+  $('search-results').hidden=true;
+});
 $('global-search').addEventListener('submit',async event=>{
   event.preventDefault();
   const input=$('caller').value.trim();
@@ -392,7 +403,13 @@ $('global-search').addEventListener('submit',async event=>{
 document.addEventListener('click',event=>{
   const button=event.target.closest('button');
   if (!button) return;
-  if (button.id==='home-link') showHome();
+  if (button.id==='home-link') {
+    showHome();
+    // The existing cross-page lookup extension clicks Home before filling the search form.
+    if (!event.isTrusted && !saving) openSearchDialog();
+  }
+  if (button.id==='open-search') openSearchDialog();
+  if (button.id==='close-search') $('search-dialog').close();
   if (button.id==='close-record' && !saving) $('record-dialog').close();
   if (button.id==='toggle-month-days') {
     const {buttons,allExpanded}=syncMonthToggle();
