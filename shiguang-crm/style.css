@@ -286,7 +286,9 @@ input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;wi
 .search-glyph{position:relative;width:12px;height:12px;margin:0 3px 2px 0;border:1.6px solid currentColor;border-radius:50%}
 .search-glyph::after{content:"";position:absolute;right:-5px;bottom:-2px;width:6px;height:1.5px;border-radius:2px;background:currentColor;transform:rotate(45deg)}
 #search-dialog{
-  width:min(520px,calc(100% - 24px));max-height:calc(100dvh - 36px);margin:min(14dvh,110px) auto auto;
+  --search-dialog-offset:min(14dvh,110px);
+  width:min(520px,calc(100% - 24px));max-height:calc(100dvh - var(--search-dialog-offset) - 18px);
+  margin:var(--search-dialog-offset) auto auto;overflow:auto;
   padding:18px;border:1px solid var(--line);border-radius:16px;background:#fff;color:inherit;box-shadow:0 24px 80px #24163944
 }
 #search-dialog::backdrop{background:#26173865}
