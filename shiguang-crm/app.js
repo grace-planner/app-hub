@@ -22,6 +22,7 @@ railToggle.addEventListener('click', () => {
 const zone = 'Asia/Shanghai';
 const proxyUrl = "https://feishu-le-proxy-wyyuhgxhep.cn-hangzhou.fcapp.run";
 const intents = ['A','B','C','D','E','F','G','已报名','续费'];
+const intentRanks = new Map(intents.map((intent,index)=>[intent,index]));
 const leadViews = {all:'全部线索',today:'今日待联系',week:'本周待联系',enrolled:'已报名',assignedToday:'今日分配',assignedMonth:'本月分配',strong:'近日强意向'};
 const dateKey = date => new Intl.DateTimeFormat('sv-SE', {timeZone:zone}).format(date);
 let today = dateKey(new Date());
@@ -188,6 +189,7 @@ function cacheUpdatedRecord(readStudent, updated) {
 let records = [];
 let saving = false;
 let filter = 'all';
+let sortLeadsByIntent = false;
 let selected;
 let drafts = new Map();
 let timer;
@@ -281,6 +283,14 @@ function recordRow(record, isStudent) {
     '<span class="lead-row-dates">'+amountLabel+dates+statusBadge+'</span>'+
     '<span class="lead-row-preview">'+escape(record.purpose||record.info)+'</span></button>';
 }
+function sortModuleRecords(a,b) {
+  if (studentMode()) return b.signedTime-a.signedTime;
+  const byTime=b.assignedTime-a.assignedTime;
+  if (!sortLeadsByIntent) return byTime;
+  const rankA=intentRanks.get(a.intent)??intents.length;
+  const rankB=intentRanks.get(b.intent)??intents.length;
+  return rankA-rankB || byTime;
+}
 function fillList() {
   if (!ready) return;
   $('stats').innerHTML = Object.entries(views).filter(([id])=>id!=='all').map(([id,label]) =>
@@ -294,7 +304,7 @@ function fillList() {
   const subset = records.filter(record => matches(record,filter) && advanced(record) &&
     (studentMode()||intent==='全部意向'||record.intent===intent) &&
     [record.name,record.phone,record.info].some(value=>value.toLowerCase().includes(query)))
-    .sort((a,b)=>studentMode() ? b.signedTime-a.signedTime : b.assignedTime-a.assignedTime);
+    .sort(sortModuleRecords);
   const previous=selected;
   if (!subset.some(record=>record.id===selected)) selected=subset[0]?.id;
   if (selected!==previous) fillDetail();
@@ -435,6 +445,12 @@ document.addEventListener('click',async event=>{
   const button=event.target.closest('button');
   if (!button || (saving && !button.dataset.clearField)) return;
   if (button.dataset.module) switchModule(button.dataset.module);
+  if (button.id==='sort-lead-intent') {
+    sortLeadsByIntent=!sortLeadsByIntent;
+    button.setAttribute('aria-pressed',String(sortLeadsByIntent));
+    fillList();
+    $('list').scrollTop=0;
+  }
   if (button.dataset.filter) {
     if (!studentMode()) {
       resetListFilters();

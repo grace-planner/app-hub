@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://feishu-le-proxy-wyyuhgxhep.cn-hangzhou.fcapp.run https://v1.hitokoto.cn; style-src 'self'; script-src 'self'">
 <title>拾光 · 山海</title>
-<link rel="stylesheet" href="style.css?v=94df379b53">
-<script src="app.js?v=3f93322f1e" defer></script>
-<script src="home.js?v=e51548bf52" defer></script>
+<link rel="stylesheet" href="style.css?v=85fac0fc9e">
+<script src="app.js?v=477b855712" defer></script>
+<script src="home.js?v=8596fa7dd6" defer></script>
 </head>
 <body data-page="home">
 <aside class="rail" id="sidebar">
@@ -30,9 +30,10 @@
       <span class="watermark" aria-hidden="true">Grace</span>
       <h1>拾光 · 山海</h1>
       <div class="quote"><button type="button" id="quote-refresh" aria-label="换一句名言" aria-describedby="quote" title="换一句名言"><span id="quote">心之所向，素履以往</span></button></div>
-      <button type="button" id="open-search" class="action" aria-haspopup="dialog" aria-controls="search-dialog">
-        <span class="search-glyph" aria-hidden="true"></span>搜索
-      </button>
+      <form id="global-search" class="global-search">
+        <input id="caller" type="search" placeholder="输入来电号码或姓名" aria-label="输入来电号码或姓名" autocomplete="off" required>
+        <button class="primary" type="submit" aria-label="搜索" title="搜索"><span class="search-button-label">搜索</span><span class="search-glyph" aria-hidden="true"></span></button>
+      </form>
     </header>
       <div class="calendar-toolbar">
         <div class="calendar-head">
@@ -73,6 +74,7 @@
       <div class="filters"><input id="search" type="search" aria-label="搜索客户" placeholder="搜索姓名、号码或备注"><select id="intent-filter" aria-label="按意向筛选"></select></div>
       <div id="lead-filters" class="lead-filters" hidden>
         <button type="button" id="lead-filter-trigger" class="action" popovertarget="lead-filter-panel">更多筛选 <span id="active-filters" hidden></span></button>
+        <button type="button" id="sort-lead-intent" class="action" aria-pressed="false">按意向排序</button>
         <div id="lead-filter-panel" class="lead-filter-fields" popover="auto" role="region" aria-label="更多筛选">
           <label>留学报备<select id="filter-studyReport"></select></label>
           <label>是否自有<select id="filter-owner"></select></label>
@@ -106,12 +108,8 @@
   </div>
   </div>
   <dialog id="search-dialog" aria-labelledby="search-title">
-    <h2 id="search-title">搜索客户</h2>
+    <h2 id="search-title">搜索结果</h2>
     <button type="button" id="close-search" class="dialog-close" aria-label="关闭搜索" title="关闭搜索"></button>
-    <form id="global-search" class="global-search">
-      <input id="caller" type="search" placeholder="输入来电号码或姓名" aria-label="输入来电号码或姓名" autocomplete="off" required autofocus>
-      <button class="primary" type="submit">搜索</button>
-    </form>
     <div id="search-results" hidden aria-live="polite"></div>
   </dialog>
   <dialog id="record-dialog" aria-label="客户详情">

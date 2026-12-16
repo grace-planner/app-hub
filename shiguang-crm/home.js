@@ -312,12 +312,6 @@ function showHome() {
   }
 }
 
-function openSearchDialog() {
-  const dialog=$('search-dialog');
-  if (!dialog.open) dialog.showModal();
-  $('caller').select();
-}
-
 function openHomeRecord(item) {
   if (!item || saving) return;
   modalEntry={...item};
@@ -383,6 +377,8 @@ $('global-search').addEventListener('submit',async event=>{
   const panel=$('search-results');
   panel.hidden=false;
   panel.innerHTML=loadingPanel('正在搜索分配数据和学员台账');
+  const dialog=$('search-dialog');
+  if (!dialog.open) dialog.showModal();
   try {
     const data=await readFeishuItems('combined_search',{q:phoneKey(input)||input});
     if (version!==searchVersion) return;
@@ -403,12 +399,7 @@ $('global-search').addEventListener('submit',async event=>{
 document.addEventListener('click',event=>{
   const button=event.target.closest('button');
   if (!button) return;
-  if (button.id==='home-link') {
-    showHome();
-    // The existing cross-page lookup extension clicks Home before filling the search form.
-    if (!event.isTrusted && !saving) openSearchDialog();
-  }
-  if (button.id==='open-search') openSearchDialog();
+  if (button.id==='home-link') showHome();
   if (button.id==='close-search') $('search-dialog').close();
   if (button.id==='close-record' && !saving) $('record-dialog').close();
   if (button.id==='toggle-month-days') {
