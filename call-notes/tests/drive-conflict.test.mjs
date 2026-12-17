@@ -150,3 +150,22 @@ test('resumes an interrupted own upload but preserves other browser conflicts',a
     }else assert.equal(result.uploaded,0);
   }
 });
+
+test('确认草稿上传后保留勾选，取消后保持未选，云端改稿需重新核对',async()=>{
+  const drive=await mockDrive();
+  const client=await drive.connect();
+  const ready={...original,status:'ready',recordId:'r1'};
+  const current={...local(ready,'',{}),selectedItem:true,selectedSave:true};
+  const [uploaded]=(await client.sync([current])).items;
+  assert.equal(uploaded.selectedItem,true);
+  assert.equal(uploaded.selectedSave,true);
+  assert.equal(Object.hasOwn(JSON.parse(uploaded.driveText.baseline),'selectedItem'),false);
+  const edited={...uploaded,selectedItem:false,draft:{summary:'本机修改'}};
+  const [unchecked]=(await client.sync([edited])).items;
+  assert.equal(unchecked.selectedItem,false);
+  await drive.add({...ready,draft:{summary:'另一台设备修改'}},unchecked.driveText.version);
+  const [changed]=(await client.sync([{...unchecked,selectedItem:true}])).items;
+  assert.equal(changed.draft.summary,'另一台设备修改');
+  assert.equal(changed.selectedItem,false);
+  assert.equal(changed.selectedSave,false);
+});

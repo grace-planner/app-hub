@@ -1,4 +1,4 @@
-import {canEnrollDriveText,makeDriveTextSync,requestDriveToken} from './google-drive-text.js?v=9-browser-writer';
+import {canEnrollDriveText,makeDriveTextSync,requestDriveToken} from './google-drive-text.js?v=11-preserve-checks';
 import {BEIJING,CAPTIONER_MODEL,transcribeCaptioner,formatTranscript} from './captioner.js?v=159';
 import {get,normalizedPCM,wave,set,batch,openDB,storageError,hashFile,MAX_FILE,path} from './browser-platform.js?v=20261119-ui-parity1';
 import {PROXY,Queue,Services,httpURL,aliyunAudioBase,parseName,fieldText,displayedGroupSuggestion,recordSnapshot,suggestedFollowUp,recencyGuard,validateDraft} from './core.js?v=20261215-captioner';

@@ -269,7 +269,10 @@ export async function makeDriveTextSync(token, hash, fetcher = fetch, initialSig
 
   function appliedVersion(item, text, version) {
     const record = JSON.parse(text);
-    const next = { ...item, ...record, selectedItem: false, selectedAnalysis: false, selectedSave: false,
+    // Keep local checks on acknowledgements only. Changed cloud drafts need fresh review.
+    const unchanged = !!item && sameText(snapshot(item), text);
+    const next = { ...item, ...record, selectedItem: unchanged && !!item.selectedItem,
+      selectedAnalysis: unchanged && !!item.selectedAnalysis, selectedSave: unchanged && !!item.selectedSave,
       driveText: { account, version, baseline: text } };
     for (const key of fields) if (!Object.hasOwn(record, key)) delete next[key];
     return next;
